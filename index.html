@@ -1146,13 +1146,16 @@ const GEM='https://generativelanguage.googleapis.com/v1beta/';
 const GEM_SCHEMA={type:'object',properties:{reply:{type:'string'},zh:{type:'string'},ok:{type:'boolean'},fix:{type:'string'},note:{type:'string'}},required:['reply','zh','ok','fix','note']};
 function gemFail(s,e){
   const st=e&&e.status||'',msg=e&&e.message||'',det=JSON.stringify(e&&e.details||[]);
-  if(/API_KEY_INVALID|API_KEY_EXPIRED/.test(det)||s===401||s===403)return{code:'bad_key'};
-  if(s===429)return{code:/limit: ?0\b/.test(msg)?'no_free':'rate_limited'};
-  if(s===404)return{code:'no_model'};
-  if(st==='FAILED_PRECONDITION'&&/location/i.test(msg))return{code:'region'};
-  if(s===400)return{code:'bad_request'};
-  if(s>=500)return{code:'overloaded'};
-  return{code:'upstream_error'};
+  const reason=(/"reason":"([A-Z_]+)"/.exec(det)||[])[1]||'';
+  const detail='Gemini '+s+(st?' '+st:'')+(reason&&reason!==st?' '+reason:'');  // 錯誤代碼附在訊息後面，方便查原因
+  const f=code=>({code,detail});
+  if(/API_KEY_INVALID|API_KEY_EXPIRED/.test(det)||s===401||s===403)return f('bad_key');
+  if(s===429)return f(/limit: ?0\b/.test(msg)?'no_free':'rate_limited');
+  if(s===404)return f('no_model');
+  if(st==='FAILED_PRECONDITION'&&/location/i.test(msg))return f('region');
+  if(s===400)return f('bad_request');
+  if(s>=500)return f('overloaded');
+  return f('upstream_error');
 }
 async function gemFetch(path,key,body){
   let r;
@@ -1164,17 +1167,27 @@ async function gemFetch(path,key,body){
 const gemVer=id=>{const t=/^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$/.exec(id);return t?parseFloat(t[1])*10+(t[2]?0:1):-1};
 const gemBanned=()=>lsGet(GBAD).split(',').filter(Boolean);
 function gemBan(m){const b=gemBanned();if(!b.includes(m))b.push(m);lsSet(GBAD,b.join(','));lsSet(GMOD,'')}
+// 模型清單只在這次開網頁時查一次；太忙的模型先跳過 10 分鐘
+let gemIds=null,gemIdsKey='';const gemBusy={};
+const gemHot=m=>(gemBusy[m]||0)>Date.now();
+async function gemList(key){
+  if(gemIds&&gemIdsKey===key)return gemIds;
+  let ids=[];
+  try{const j=await(await gemFetch('models?pageSize=1000',key)).json();ids=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>String(x.name||'').replace(/^models\//,''))}
+  catch(e){if(e.code==='bad_key'||e.code==='network'||e.code==='region')throw e;return[]}
+  gemIds=ids;gemIdsKey=key;return ids;
+}
 // 自動挑模型：目前能用、版本最新的 Flash（沒有才用 Flash-Lite），以後 Google 換模型也不用改程式
 async function gemPick(key){
   const bad=gemBanned();let m=lsGet(GMOD);
-  if(m&&!bad.includes(m))return m;
-  let ids=[];
-  try{const j=await(await gemFetch('models?pageSize=1000',key)).json();ids=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>String(x.name||'').replace(/^models\//,''))}
-  catch(e){if(e.code==='bad_key'||e.code==='network'||e.code==='region')throw e}
-  const c=ids.filter(id=>gemVer(id)>=0&&!bad.includes(id)).sort((a,b)=>gemVer(b)-gemVer(a));
-  m=c[0]||(bad.includes('gemini-3.8-flash')?'':'gemini-3.8-flash');
-  if(!m)throw{code:'no_free'};
-  lsSet(GMOD,m);return m;
+  if(m&&!bad.includes(m)&&!gemHot(m))return m;
+  const c=(await gemList(key)).filter(id=>gemVer(id)>=0&&!bad.includes(id)).sort((a,b)=>gemVer(b)-gemVer(a));
+  if(!c.length&&!bad.includes('gemini-3.8-flash'))c.push('gemini-3.8-flash');
+  if(!c.length)throw{code:'no_free'};
+  if(!m||bad.includes(m))lsSet(GMOD,c[0]);  // 記住最好的模型；它只是暫時太忙時，先用下一個
+  const cool=c.filter(id=>!gemHot(id));
+  if(!cool.length)throw{code:'overloaded'};
+  return cool[0];
 }
 function gemBody(model,messages,json,think){
   const contents=[];
@@ -1205,23 +1218,30 @@ async function gemOnce(key,model,messages,o,think){
 }
 async function gemRun(messages,o){
   const key=gemKey();if(!key)throw{code:'no_key'};
-  let think=true;
-  for(let i=0;i<4;i++){
-    const model=await gemPick(key);
+  let think=true,last=null;const tries={};
+  for(let i=0;i<6;i++){
+    let model;
+    try{model=await gemPick(key)}catch(e){if(e.code==='overloaded'&&last)throw last;throw e}
     try{return await gemOnce(key,model,messages,o,think)}
     catch(e){
+      last=e;
       if(e.code==='no_model'||e.code==='no_free'){gemBan(model);continue}  // 這個模型不能用：換下一個
       if(e.code==='bad_request'&&think){think=false;continue}  // 有些模型不接受思考設定：拿掉再試一次
+      if(e.code==='overloaded'){  // Google 那邊太忙：等一下再試一次，還是不行就換下一個模型
+        tries[model]=(tries[model]||0)+1;
+        if(tries[model]<2){await new Promise(r=>setTimeout(r,1500));continue}
+        gemBusy[model]=Date.now()+600000;continue;
+      }
       throw e;
     }
   }
-  throw{code:'no_free'};
+  throw last||{code:'no_free'};
 }
 function aiFail(e,A){
   if(e&&typeof e.code==='string')return e;
   if(A&&e instanceof A.APIUserAbortError)return{code:'cancelled'};
   if(A&&e instanceof A.APIConnectionError)return{code:'network'};
-  if(A&&e instanceof A.APIError){const s=e.status;return{code:s===401||s===403?'bad_key':s===402?'no_credit':s===429?'rate_limited':s===400?'bad_request':s>=500?'overloaded':'upstream_error'}}
+  if(A&&e instanceof A.APIError){const s=e.status;return{code:s===401||s===403?'bad_key':s===402?'no_credit':s===429?'rate_limited':s===400?'bad_request':s>=500?'overloaded':'upstream_error',detail:'Claude '+s}}
   return{code:'upstream_error'};
 }
 // 和 Claude 裡的 sample 能力同樣的用法：smp(prompt,{onText}) 回傳 {text}；smp.json(messages) 回傳物件
@@ -1302,7 +1322,7 @@ function webSets(){
   return `<div><span class="lbl">AI 功能（對話、點單字解釋、答錯解析）</span>
 <div class="seg" style="margin-bottom:8px"><button data-act="aiprov" data-v="gemini" class="${gem?'on':''}">Google Gemini<small>免費額度</small></button><button data-act="aiprov" data-v="claude" class="${gem?'':'on'}">Claude<small>照用量付費</small></button></div>
 ${k?`<p class="note" style="margin:0 0 8px">已設定金鑰（${esc(k.slice(0,6))}…${esc(k.slice(-4))}）</p><button class="ghost" style="margin:0 0 8px" data-act="aikey-clear">移除金鑰</button>`
-:`<input id="aikey" class="sel" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${gem?'貼上 Gemini API 金鑰（AIza…）':'貼上 Claude API 金鑰（sk-ant-…）'}" aria-label="AI 金鑰" style="margin-bottom:8px"><button class="ghost" style="margin:0 0 8px" data-act="aikey-save">儲存並測試</button>`}
+:`<input id="aikey" class="sel" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${gem?'貼上 Gemini API 金鑰（AQ. 或 AIza 開頭）':'貼上 Claude API 金鑰（sk-ant-…）'}" aria-label="AI 金鑰" style="margin-bottom:8px"><button class="ghost" style="margin:0 0 8px" data-act="aikey-save">儲存並測試</button>`}
 ${gem?`<p class="note">免費金鑰：用 Google 帳號登入 Google AI Studio（aistudio.google.com），建立 API 金鑰，不用綁信用卡。免費額度每分鐘、每天能用的次數有上限。Google 會用免費額度的對話內容改進他們的產品，也可能有人工審閱，所以不要在對話裡打個人資料。${k&&gm?`目前用的模型：${esc(gm)}。`:''}</p>`
 :`<label class="lbl" for="aimodel">AI 模型</label><select id="aimodel" class="sel">${MODELS.map(([v,n,d])=>`<option value="${v}"${aiModel()===v?' selected':''}>${n}（${d}）</option>`).join('')}</select>
 <p class="note">Claude API 金鑰在 Claude Console 建立，費用照使用量計算，跟 Claude 訂閱分開。</p>`}
@@ -1775,7 +1795,8 @@ function aiExplain(btn){
     out.textContent=(e&&e.text?e.text+'\n':'')+(c==='cancelled'?'':aiErr(e));btn.disabled=false;
   });
 }
-function aiErr(e){const c=e&&e.code;if(WEB){const w=aiErrWeb(c);if(w)return w}return c==='rate_limited'?'AI 使用次數暫時到上限，請稍後再試。':HIDE.includes(c)?'這裡沒有開放 AI 功能。':c==='refused'?'AI 沒辦法回答這個問題。':c==='session_expired'?'請重新登入 Claude 後再試。':'AI 連線出了點問題，請再試一次。'}
+function aiErr(e){const c=e&&e.code;if(WEB){const d=e&&e.detail?'（'+e.detail+'）':'';return(aiErrWeb(c)||aiErr0(c))+d}return aiErr0(c)}
+function aiErr0(c){return c==='rate_limited'?'AI 使用次數暫時到上限，請稍後再試。':HIDE.includes(c)?'這裡沒有開放 AI 功能。':c==='refused'?'AI 沒辦法回答這個問題。':c==='session_expired'?'請重新登入 Claude 後再試。':'AI 連線出了點問題，請再試一次。'}
 
 // ================= 畫面 =================
 function greet(){const h=new Date().getHours();return h<11?'早安':h<18?'午安':'晚安'}
