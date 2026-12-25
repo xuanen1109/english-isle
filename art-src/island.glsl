@@ -4,6 +4,8 @@ uniform float uNight;  // 0 day, 1 night
 uniform vec3 uCam;     // camera position, looking toward -z
 uniform float uV;      // vertical tan span of the frame
 uniform float uShift;  // vertical lens shift, in tan units
+uniform vec2 uOff;     // window renders: this tile's offset in the full frame (pixels, from the bottom left)
+uniform vec2 uFull;    // window renders: the full frame's size; 0 for a normal render
 
 const float M_SAND=10.,M_TRUNK=11.,M_LEAF=12.,M_COCO=13.,M_ROCK=14.,M_WOOD=15.,M_ROOF=16.,M_HULL=17.,M_SAIL=18.,
             M_MAST=19.,M_LH=20.,M_LHRED=21.,M_GLASS=22.,M_STAR=23.,M_SHELL=24.,M_FLAG=25.,M_BUSH=26.,M_LOG=27.,
@@ -389,11 +391,12 @@ float glowAt(vec3 ro,vec3 rd,vec3 lp,float k1,float k2,float a1,float a2){
   return a1*exp(-dd*k1)+a2*exp(-dd*k2);}
 
 void main(){
-  initScene();
+  initScene();otterPose();
+  vec2 RS=uFull.x>0.5?uFull:uRes,FC=gl_FragCoord.xy+uOff;
   vec4 acc=vec4(0.0);
   for(int j=0;j<uAA;j++)for(int i=0;i<uAA;i++){
     vec2 o=(vec2(float(i),float(j))+0.5)/float(uAA)-0.5;
-    vec2 uv=(gl_FragCoord.xy+o-0.5*uRes)/uRes.y;
+    vec2 uv=(FC+o-0.5*RS)/RS.y;
     vec3 rd=normalize(vec3(uv.x*uV,uv.y*uV+uShift,-1.0));
     vec3 ro=uCam;
     vec3 col;
@@ -443,7 +446,7 @@ void main(){
   }
   vec3 col=acc.rgb/float(uAA*uAA);
   col=pow(aces(col*0.80),vec3(1.0/2.2));
-  float v=gl_FragCoord.y/uRes.y;              // the top edge melts into the app's header colour
+  float v=FC.y/RS.y;              // the top edge melts into the app's header colour
   col=mix(col,uNight>0.5?hexs(0x0a3c44):hexs(0x0b6f7a),smoothstep(0.90,1.0,v));
   fragColor=vec4(col,1.0);
 }

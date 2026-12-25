@@ -38,6 +38,7 @@ vec3 shade(vec3 pos,vec3 n,vec3 rd,float m){
   return col;}
 
 void main(){
+  otterPose();
   vec4 acc=vec4(0.0);
   mat3 ca=camMat(uCam,uTgt);
   float fl=1.0/tan(uFov*0.5*PI/180.0);
