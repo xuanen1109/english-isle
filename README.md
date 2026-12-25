@@ -42,5 +42,5 @@
 ## 來源與授權
 
 - 單字和句子的發音是用開源的 Kokoro 語音模型產生的（Apache-2.0）。
-- 小水獺、小島和頁首的 3D 圖，是用自己寫的著色器算圖產生的，沒有用到圖庫或 AI 繪圖。
+- 小水獺、小島和頁首的 3D 圖，是用自己寫的著色器算圖產生的，沒有用到圖庫或 AI 繪圖；原始檔和重算方法在 `art-src/`。
 - `vendor/anthropic.mjs` 是 Anthropic TypeScript SDK 的打包檔（Apache-2.0），授權全文在 `vendor/LICENSE-anthropic-sdk.txt`。
