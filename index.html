@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="英文小島">
-<meta name="claude:search" content="英文小島是一款自學英文的練習 App：先做 20 題分級測驗，再每天完成幾分鐘的小關卡，題型有單字填空、句子重組、聽力、跟讀和拼字，答錯有中文解析，並依遺忘曲線安排複習。畫面以 3D 算圖的海島和一隻抱著書的小水獺為主題，跟著裝置切換白天和夜晚的版本，小島會隨學到的單字長出椰子樹、小木屋、營火、帆船和燈塔，還有 AI 情境英文對話。屬於遊戲化語言學習 App，類似背單字和多鄰國這類 App。">
+<meta name="claude:search" content="英文小島是一款自學英文的練習 App：先做 20 題分級測驗，再每天完成幾分鐘的小關卡，題型有單字填空、句子重組、聽力、跟讀和拼字，答錯有中文解析，並依遺忘曲線安排複習。畫面以 3D 算圖的海島和一隻抱著書、會眨眼歪頭搖尾巴的小水獺為主題，跟著裝置切換白天和夜晚的版本，小島會隨學到的單字長出椰子樹、小木屋、營火、帆船和燈塔，還有 AI 情境英文對話。屬於遊戲化語言學習 App，類似背單字和多鄰國這類 App。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Chiron+GoRound+TC:wght@400..900&display=swap" rel="stylesheet">
@@ -66,7 +66,12 @@ body.full #view{flex:1;min-height:0;display:flex;flex-direction:column}
 .wv{position:relative;display:block;width:100vw;height:22px;margin:-21px calc(50% - 50vw) -1px;fill:var(--bg)}
 
 /* island scene */
-.scene{display:block;width:100vw;max-width:none;height:clamp(200px,52vw,330px);margin:-22px calc(50% - 50vw) 0;object-fit:cover;object-position:50% 50%;background:linear-gradient(var(--sea),var(--s1) 64%,var(--s2))}
+.scene{position:relative;overflow:hidden;container-type:size;display:block;width:100vw;max-width:none;height:clamp(200px,52vw,330px);margin:-22px calc(50% - 50vw) 0;background:linear-gradient(var(--sea),var(--s1) 64%,var(--s2))}
+.scene .stg{position:absolute;left:50%;top:50%;width:max(100cqw,435.64cqh);aspect-ratio:2640/606;transform:translate(-50%,-50%)}
+.scene .stg img{position:absolute;display:block;max-width:none}
+.scene .isl{inset:0;width:100%;height:100%}
+.scene .ot{left:43.0303%;top:27.3927%;width:14.5833%;height:auto;transition:opacity .2s}
+@supports not (width:1cqw){.scene .stg{inset:0;width:auto;transform:none}.scene .isl{object-fit:cover}.scene .ot{display:none}}
 .drift{animation:drift 26s ease-in-out infinite alternate}.drift.d2{animation-duration:34s;animation-direction:alternate-reverse}
 @keyframes drift{to{transform:translateX(26px)}}
 .stars{fill:var(--star)}
@@ -443,8 +448,6 @@ body.noscroll{overflow:hidden}
 @keyframes vin{from{opacity:0;transform:translateY(12px)}}
 .qa.qin{animation:qin .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes qin{from{opacity:0;transform:translateX(26px)}}
-.oe{transform-box:fill-box;transform-origin:center;animation:blink 5.5s infinite}
-@keyframes blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.12)}}
 .xpg{margin-left:auto;padding:4px 12px;border-radius:99px;background:var(--bg);color:var(--gold);font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
 .cele,.unlock{margin:0 0 16px;border-radius:22px;text-align:left}
 .cele{display:flex;align-items:center;gap:14px;padding:14px 16px;background:color-mix(in srgb,var(--hot) 12%,var(--bg))}
@@ -500,7 +503,7 @@ body.noscroll{overflow:hidden}
 <button data-act="go" data-v="chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>AI 對話</button>
 <button data-act="go" data-v="me"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>我的</button>
 </div></nav>
-<div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true"><img class="otter dlo" src="art/otter-2.webp" alt="" aria-hidden="true"><p id="dlgt"></p><div class="row"><button id="dlgn" class="ghost">取消</button><button id="dlgy" class="cta">確定</button></div></div></div>
+<div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true"><img class="otter dlo" src="art/live/otter-2.webp" alt="" aria-hidden="true"><p id="dlgt"></p><div class="row"><button id="dlgn" class="ghost">取消</button><button id="dlgy" class="cta">確定</button></div></div></div>
 <div id="sheet" class="sheet" hidden><div class="sbg" data-act="sclose"></div><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sw" id="sbody"></div></div>
 <button id="tstop" class="tstop" data-act="tstop" hidden>■ 停止朗讀</button>
 <div id="toast" role="status"></div>
@@ -1276,8 +1279,11 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[
 const pick=(a,n)=>shuffle(a).slice(0,n);
 const today=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const ic=(n,c)=>`<svg class="ic ${c||''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const otter=(m,cls)=>{const j=m==='joy',s=!!m&&!j;return `<img class="otter ${cls||''}" src="art/otter-${j?1:s?2:0}.webp" alt="" aria-hidden="true">`};
+const otter=(m,cls)=>{const j=m==='joy',s=!!m&&!j;return `<img class="otter ${cls||''}" src="${live('otter-'+(j?1:s?2:0)+'.webp')}" alt="" aria-hidden="true">`};
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// animated 3D art, or the still pictures when the device asks for less motion
+const LIVE=!RM(),live=f=>(LIVE?'art/live/':'art/')+f;
+if(!LIVE)document.querySelectorAll('img[src^="art/live/"]').forEach(i=>i.src=i.getAttribute('src').replace('art/live/','art/'));
 const bl=s=>esc(s).replace(/_{3,}/,'<span class="blank"></span>');
 const toks=s=>String(s).toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean);
 // ================= 網站版：不在 Claude 裡開的時候，自己接 AI 和語音辨識 =================
@@ -1970,10 +1976,19 @@ const stageOf=n=>STAGE.filter(k=>n>=k).length;
 const darkQ=matchMedia('(prefers-color-scheme: dark)');
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&darkQ.matches)};
 const islSrc=(s,d)=>`art/isl-${s}-${d?'n':'d'}.webp`;
+// the otter on the island breathes and blinks: an animated patch over the still picture
+const OVG={d:[0,1,2,3,4,5,5],n:[0,1,2,3,4,5,5]};
+const ovSrc=(s,d)=>`art/live/ot-${OVG[d?'n':'d'][s]}-${d?'n':'d'}.webp`;
 function scene(n,vb,cls){
-  return `<img class="${cls||'scene'}" data-st="${stageOf(n)}" src="${islSrc(stageOf(n),isDark())}" alt="" aria-hidden="true" decoding="async">`;
+  const s=stageOf(n),d=isDark();
+  if(cls)return `<img class="${cls}" data-st="${s}" src="${islSrc(s,d)}" alt="" aria-hidden="true" decoding="async">`;
+  return `<div class="scene" aria-hidden="true"><div class="stg"><img class="isl" data-st="${s}" src="${islSrc(s,d)}" alt="" decoding="async">${LIVE?`<img class="ot" data-ov="${s}" src="${ovSrc(s,d)}" alt="" decoding="async">`:''}</div></div>`;
 }
-function syncArt(){const d=isDark();document.querySelectorAll('img[data-st]').forEach(m=>{const u=islSrc(+m.dataset.st,d);if(m.getAttribute('src')!==u)m.src=u})}
+function syncArt(){
+  const d=isDark();
+  document.querySelectorAll('img[data-st]').forEach(m=>{const u=islSrc(+m.dataset.st,d);if(m.getAttribute('src')!==u)m.src=u});
+  document.querySelectorAll('img[data-ov]').forEach(m=>{const u=ovSrc(+m.dataset.ov,d);if(m.getAttribute('src')!==u){m.style.opacity=0;m.onload=()=>m.style.opacity='';m.src=u}});
+}
 darkQ.addEventListener('change',syncArt);
 new MutationObserver(syncArt).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const GROW=[[15,'海星和貝殼'],[30,'第二棵椰子樹'],[60,'一間小木屋'],[90,'一堆營火'],[120,'一艘小帆船'],[150,'一座燈塔']];
@@ -1987,7 +2002,7 @@ function week(){
   const t=today(),ds=[0,1,2,3,4,5,6].map(i=>t-6+i),mx=Math.max(S.goal*1.15,...ds.map(d=>S.days[d]||0)),WD='日一二三四五六',gl=(S.goal/mx*100).toFixed(1);
   return `<div class="wk">${ds.map(d=>{const x=S.days[d]||0;return `<div class="${d===t?'now':''}"><span class="v">${x||''}</span><div class="col" style="--g:${gl}%"><i style="height:${x?Math.max(8,Math.round(x/mx*100)):0}%"></i></div><span class="d">${d===t?'今天':WD[new Date(d*864e5).getUTCDay()]}</span></div>`}).join('')}</div>`;
 }
-function vSplash(){return `<div class="center splash" style="padding-top:22vh">${otter()}<p class="lead">載入你的學習進度…</p></div>`}
+function vSplash(){return `<div class="center splash" style="padding-top:22vh"><img class="otter" src="art/otter-0.webp" alt="" aria-hidden="true"><p class="lead">載入你的學習進度…</p></div>`}
 const FEAT=[['target','','20 題分級測驗','找到最適合你的起點'],['book','c2','點單字就有解釋','任何英文單字都能聽發音、看中文意思'],['spark','c3','答錯有中文解析','還能請 AI 老師再講一次'],['redo','','聰明複習','依遺忘曲線安排，學過的不容易忘'],['chat','c4','AI 情境對話','點餐、問路、面試，練習真正開口說']];
 function vWelcome(){return `<header class="band whero"><h1>英文小島</h1><p class="wsub">和小水獺一起，每天練一點英文</p>${scene(0)}${wv}</header>
 <div class="wbody"><p class="lead">每天幾分鐘，用單字、文法、聽力和口說小關卡，一點一點把英文養起來。</p>
@@ -2051,7 +2066,7 @@ function footer(q){
   if(L.mode==='place')return `<button class="ghost" style="margin:0" data-act="pskip">不知道，跳過</button>`;
   if(L.state==='fb'){
     const f=L.fb;
-    return `<div class="fb"><div class="fbh"><img class="otter" src="art/face-${f.ok?1:2}.webp" alt="" aria-hidden="true"><span>${f.ok?f.praise:'再想想'}</span>${f.ok?`<span class="xpg">+${q.retry?5:10} XP</span>`:''}</div>${f.lines.map(x=>`<p>${x}</p>`).join('')}${!f.ok&&smp?`<button class="link ai" data-act="ai">${ic('spark')}AI 詳細解析</button><p class="aiout" id="aiout"></p>`:''}<button class="cta" data-act="next">繼續</button></div>`;
+    return `<div class="fb"><div class="fbh"><img class="otter" src="${live('face-'+(f.ok?1:2)+'.webp')}" alt="" aria-hidden="true"><span>${f.ok?f.praise:'再想想'}</span>${f.ok?`<span class="xpg">+${q.retry?5:10} XP</span>`:''}</div>${f.lines.map(x=>`<p>${x}</p>`).join('')}${!f.ok&&smp?`<button class="link ai" data-act="ai">${ic('spark')}AI 詳細解析</button><p class="aiout" id="aiout"></p>`:''}<button class="cta" data-act="next">繼續</button></div>`;
   }
   if(q.k==='intro')return `<button class="cta" data-act="next">我記住了</button>`;
   return `<button class="cta" id="chk" data-act="check" ${canCheck()?'':'disabled'}>檢查</button>`;
@@ -2100,7 +2115,7 @@ function vChat(){
 <div class="log" id="log"></div>
 <form class="comp" id="comp"><button type="button" class="ib" data-act="cmic" id="cmic" aria-label="用說的輸入" ${dict?'':'hidden'}>${ic('mic')}</button><textarea id="msg" rows="1" placeholder="用英文回覆，或打中文問怎麼說">${esc(draft)}</textarea><button type="submit" class="ib send" aria-label="送出">${ic('send')}</button></form>`;
 }
-const AV='<span class="av"><img src="art/face-0.webp" alt=""></span>';
+const AV='<span class="av"><img src="'+live('face-0.webp')+'" alt=""></span>';
 function drawChat(){
   const log=$('#log');if(!log)return;log.textContent='';
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
