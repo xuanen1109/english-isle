@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="英文小島">
-<meta name="claude:search" content="英文小島是一款自學英文的練習 App：先做 20 題分級測驗，再每天完成幾分鐘的小關卡，題型有單字填空、句子重組、聽力、跟讀和拼字，答錯有中文解析，並依遺忘曲線安排複習。畫面以 3D 算圖的海島和一隻抱著書、會眨眼歪頭搖尾巴的小水獺為主題，跟著裝置切換白天和夜晚的版本，小島會隨學到的單字長出椰子樹、小木屋、營火、帆船和燈塔，還有 AI 情境英文對話。屬於遊戲化語言學習 App，類似背單字和多鄰國這類 App。">
+<meta name="claude:search" content="英文小島是一款自學英文的練習 App：先做 20 題分級測驗，再每天完成幾分鐘的小關卡，題型有單字填空、句子重組、聽力、跟讀和拼字，答錯有中文解析，並依遺忘曲線安排複習。畫面以 3D 算圖的海島和一隻抱著書、會眨眼歪頭搖尾巴、完成課程時開心蹦跳的小水獺為主題，跟著裝置切換白天和夜晚的版本，小島會隨學到的單字長出椰子樹、小木屋、營火、帆船和燈塔，還有 AI 情境英文對話。屬於遊戲化語言學習 App，類似背單字和多鄰國這類 App。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Chiron+GoRound+TC:wght@400..900&display=swap" rel="stylesheet">
@@ -263,6 +263,7 @@ button.opt:active{transform:translateY(2px)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .burst .otter{position:absolute;left:50%;top:22px;width:134px;height:134px;margin-left:-67px;animation:bob 2.6s ease-in-out infinite}
 .burst.sm{height:150px}.burst.sm .otter{top:16px;width:116px;height:116px;margin-left:-58px}
+.otter.j{scale:1.25;transform-origin:50% 104.63%}.burst .otter.j{animation:none}
 .stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0 18px}
 .stats3 div{--c:var(--teal);display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px 12px;border-radius:20px;background:color-mix(in srgb,var(--c) 12%,var(--bg))}
 .stats3 .ic{width:26px;height:26px;color:var(--c)}
@@ -503,7 +504,7 @@ body.noscroll{overflow:hidden}
 <button data-act="go" data-v="chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>AI 對話</button>
 <button data-act="go" data-v="me"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>我的</button>
 </div></nav>
-<div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true"><img class="otter dlo" src="art/live/otter-2.webp" alt="" aria-hidden="true"><p id="dlgt"></p><div class="row"><button id="dlgn" class="ghost">取消</button><button id="dlgy" class="cta">確定</button></div></div></div>
+<div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true"><img class="otter dlo" src="art/live/otter-2.webp" loading="lazy" alt="" aria-hidden="true"><p id="dlgt"></p><div class="row"><button id="dlgn" class="ghost">取消</button><button id="dlgy" class="cta">確定</button></div></div></div>
 <div id="sheet" class="sheet" hidden><div class="sbg" data-act="sclose"></div><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sw" id="sbody"></div></div>
 <button id="tstop" class="tstop" data-act="tstop" hidden>■ 停止朗讀</button>
 <div id="toast" role="status"></div>
@@ -1279,7 +1280,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[
 const pick=(a,n)=>shuffle(a).slice(0,n);
 const today=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const ic=(n,c)=>`<svg class="ic ${c||''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const otter=(m,cls)=>{const j=m==='joy',s=!!m&&!j;return `<img class="otter ${cls||''}" src="${live('otter-'+(j?1:s?2:0)+'.webp')}" alt="" aria-hidden="true">`};
+const otter=(m,cls)=>{const j=m==='joy',s=!!m&&!j;return `<img class="otter ${cls||''}${j&&LIVE?' j':''}" src="${live('otter-'+(j?1:s?2:0)+'.webp')}" alt="" aria-hidden="true">`};
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // animated 3D art, or the still pictures when the device asks for less motion
 const LIVE=!RM(),live=f=>(LIVE?'art/live/':'art/')+f;
@@ -1866,6 +1867,7 @@ function startLesson(mode){
   if(!qs.length){toast(mode==='review'?'目前沒有到期的複習，明天再來！':mode==='mis'?'錯題本是空的':'目前沒有可以練習的內容');return}
   L={mode,qs,i:0,xp:0,ok:0,n:0,t0:Date.now(),n0:learnedN(),tx0:S.days[today()]||0,news:qs.filter(q=>q.k==='intro').map(q=>q.id),res:[],state:'ask',sel:null,typed:'',heard:'',fb:null};
   go('lesson');autoPlay();
+  if(LIVE)['otter-1','otter-2'].forEach(n=>{new Image().src='art/live/'+n+'.webp'});
 }
 function updateCard(id,ok){const t=today();const c=S.cards[id]||[0,t,0,0];let[b,,n,w]=c;n++;if(ok)b=Math.min(6,b+1);else{b=1;w++}S.cards[id]=[b,t+IV[b],n,w]}
 function addMis(q,your){S.mis=S.mis.filter(m=>m.id!==q.id);S.mis.unshift({id:q.id,k:q.k,your:String(your||'（沒有作答）').slice(0,200),d:today()});if(S.mis.length>80)S.mis.length=80}

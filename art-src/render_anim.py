@@ -1,4 +1,5 @@
-# Renders the otter's animation loops and writes the animated WebP files the app loads (../art/live/).
+# Renders the otter's keyframed animation loops (the face close-ups and the otter on the island) and
+# writes the animated WebP files the app loads (../art/live/). The big otter's loops come from hf_sprites.py.
 # Run render.sh first: the island otter's patches are cut out against its island pictures (out/final/).
 # Needs Node with Playwright (and its Chromium), and Python with Pillow and NumPy. Takes about 30 minutes.
 import json, os, subprocess, sys
@@ -16,8 +17,9 @@ NS = [0, 15, 30, 60, 90, 120, 150]
 # the window around the island otter that gets rendered again, in pixels of the 2640x606 island picture
 X0, Y0, W, WH, FW, FH = 1126, 162, 402, 288, 2640, 606
 # file, loop (anim.LOOPS), camera, size, WebP quality
-SPRITES = [('otter-0', 'idle', OTTER, 420, 76), ('otter-1', 'joy', OTTER, 420, 76), ('otter-2', 'sad', OTTER, 420, 82),
-           ('face-0', 'blink', FACE, 240, 82), ('face-1', 'joyface', FACE, 240, 76), ('face-2', 'sad', FACE, 240, 82)]
+# The whole-body sprites (otter-0, -1, -2) are AI-animated from the renders now: hf_sprites.py makes them.
+# Their keyframed loops are still in anim.LOOPS ('idle', 'joy', 'sad'); add them back here to render those instead.
+SPRITES = [('face-0', 'blink', FACE, 240, 82), ('face-1', 'joyface', FACE, 240, 76), ('face-2', 'sad', FACE, 240, 82)]
 
 def run(name, shaders, w, h, base, frames):
     job = os.path.join(O, f'job-{name}.json')

@@ -1,6 +1,8 @@
 # 3D 美術原始檔
 
-App 裡的小水獺、小島和頁首插圖，都是用這個資料夾裡的程式算出來的 3D 圖：用 GLSL 寫的光線步進（SDF raymarching）著色器，在無頭 Chromium 裡用 WebGL2 一塊一塊算圖。沒有用圖庫或 AI 繪圖。
+App 裡的小水獺、小島和頁首插圖，都是用這個資料夾裡的程式算出來的 3D 圖：用 GLSL 寫的光線步進（SDF raymarching）著色器，在無頭 Chromium 裡用 WebGL2 一塊一塊算圖。沒有用圖庫。
+
+大張的小水獺動畫（平常、開心、難過三種）是拿這些 3D 圖當起始和結束畫面，用 AI 影片模型（Higgsfield 的 MAGI-2）做成動作，再去背轉成 App 用的動畫，見 `hf/README.md`。
 
 ## 檔案
 
@@ -14,21 +16,30 @@ App 裡的小水獺、小島和頁首插圖，都是用這個資料夾裡的程�
 - `promo.js`：用算好的圖做網站的主畫面圖示（`icon-*.png`）和分享預覽圖（`og.png`）。
 - `runseq.js`：一次開瀏覽器連續算很多張（著色器只編譯一次），動畫用。
 - `anim.py`：每段動畫的關鍵姿勢和時間（`LOOPS`），以及把圖組成會動的 WebP。
-- `render_anim.py`：算全部動畫，寫進 `../art/live/`。`masks.py` 是它用的遮罩小工具。
+- `render_anim.py`：算臉部特寫和小島上那隻的動畫，寫進 `../art/live/`。`masks.py` 是它用的遮罩小工具。
+- `hf/`：大張小水獺的 AI 動畫原始片段（`idle.mp4`、`joy.mp4`、`sad.mp4`）和做法說明。
+- `hf_keys.py`：做出 AI 片段用的起始畫面（3D 算圖放在單色背景上）。
+- `hf_sprites.py`：把 AI 片段去背，轉成 `../art/live/otter-0.webp`（平常）、`otter-1.webp`（開心）、`otter-2.webp`（難過）。
 
 ## 重算
 
-需要 Node.js 和 Playwright（含 Chromium），以及 Python 和 Pillow（動畫另外要 NumPy）。在這個專案的最上層執行：
+需要 Node.js 和 Playwright（含 Chromium），以及 Python 和 Pillow（動畫另外要 NumPy，`hf_sprites.py` 還要 ffmpeg）。在這個專案的最上層執行：
 
     bash art-src/render.sh             # 大約 10 分鐘
-    python3 art-src/render_anim.py     # 動畫，大約 30 分鐘，要在 render.sh 之後
+    python3 art-src/render_anim.py     # 臉部和小島上的動畫，大約 30 分鐘，要在 render.sh 之後
+    python3 art-src/hf_sprites.py      # 大張小水獺的動畫（從 hf/ 的片段），大約 3 分鐘
     node art-src/promo.js
 
 `art/` 換了之後，放在 Claude 裡的那一份 App 也要換上同樣的 `art/` 檔案。
 
 ## 動畫
 
-小水獺平常會偶爾眨眼、歪頭看一下、甩一下尾巴；答對時開心地搖尾巴、歪頭；難過時慢慢眨眼。做法是把動作的關鍵姿勢一張張算出來，組成會動的 WebP（`../art/live/`）。大部分時間是靜止的，檔案裡只存有變化的那一小塊，所以檔案不大。
+大張的小水獺平常會輕輕晃動、歪頭、捲一下尾巴；完成課程時開心地跳兩下、搖尾巴；難過時垂下頭、慢慢眨眼。這三段是 AI 動畫（見上面和 `hf/README.md`），`hf_sprites.py` 用顏色把小水獺從單色背景去背，保留影子和鬍鬚，再每兩格取一格（每秒 12.5 格）存成會動的 WebP。
+
+- 開心那段的起始畫面縮成 80%、上方留了跳躍的空間，App 用 CSS（`.otter.j`）把它放大 1.25 倍，跟其他兩種疊起來位置一樣，跳起來時會超出原本的框。
+- 只有動畫版加上 `j`；手機設定了「減少動態效果」時用的靜態圖不放大。
+
+臉部特寫和小島上的那隻是把動作的關鍵姿勢一張張算出來，組成會動的 WebP（`../art/live/`）。大部分時間是靜止的，檔案裡只存有變化的那一小塊，所以檔案不大。
 
 - 姿勢：`otter_sdf.glsl` 在 `uAnim` 為 1 時套用 `uHead`（頭的左右傾、轉頭、點頭，弧度）、`uTail`（尾巴尖和中段的擺動、尾巴抬起）和 `uBlink`（0 張開到 0.92 閉上）。`uAnim` 為 0 就是靜態圖的姿勢。
 - 小島上的那隻：只重算小水獺周圍的一塊（`island.glsl` 的 `uOff` 和 `uFull`），和 `out/final/` 的靜態小島圖比對，找出動作會改變的範圍，放大一點再羽化，裁成一小塊透明動畫，疊在靜態小島圖上。周圍看起來一樣的小島共用同一塊。
